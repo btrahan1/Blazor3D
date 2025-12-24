@@ -1,0 +1,113 @@
+﻿@page "/"
+@using Blazor3d.Services
+@inject Interop Interop
+@inject GameLoop Loop
+@inject InputService Input
+
+<div class="game-view" tabindex="0" @onkeydown="HandleKeyDown" @onkeyup="HandleKeyUp" @ref="_container">
+    @if (!_isGameRunning)
+    {
+        <div class="splash-screen">
+            <h1>BLAZOR 3D</h1>
+            <p>Reference Architecture v0.1</p>
+            <button class="btn-primary" @onclick="EnterWorld">ENTER SIMULATION</button>
+        </div>
+    }
+
+    @* Canvas is always present but hidden/behind splash until ready *@
+    <canvas id="renderCanvas"></canvas>
+</div>
+
+@code {
+    private bool _isGameRunning = false;
+    private bool _engineInitialized = false;
+    private ElementReference _container;
+
+    private async Task EnterWorld()
+    {
+        _isGameRunning = true;
+        
+        // Boot Engine on first click
+        if (!_engineInitialized)
+        {
+            await Interop.InitializeEngine("renderCanvas");
+            _engineInitialized = true;
+            _ = Loop.Start();
+
+            // Focus the div so it captures keys
+            await _container.FocusAsync();
+        }
+    }
+
+    private void HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (_isGameRunning) Input.SetKeyDown(e.Code); // Use 'Code' (KeyA, ArrowUp) for layout independence
+    }
+
+    private void HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (_isGameRunning) Input.SetKeyUp(e.Code);
+    }
+}
+
+<style>
+    .game-view {
+        position: relative;
+        width: 100%;
+        height: 100%;
+    }
+
+    #renderCanvas {
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        outline: none;
+        display: block;
+    }
+
+    .splash-screen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle, #1a1a2e 0%, #000000 100%);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        color: white;
+        z-index: 10;
+    }
+
+    .splash-screen h1 {
+        font-size: 4rem;
+        letter-spacing: 0.5rem;
+        text-shadow: 0 0 20px rgba(0, 150, 255, 0.5);
+        margin-bottom: 0.5rem;
+    }
+
+    .splash-screen p {
+        font-size: 1.2rem;
+        color: #aaa;
+        margin-bottom: 3rem;
+    }
+
+    .btn-primary {
+        padding: 1rem 3rem;
+        font-size: 1.5rem;
+        background: transparent;
+        border: 2px solid #0096ff;
+        color: #0096ff;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+    }
+
+    .btn-primary:hover {
+        background: #0096ff;
+        color: white;
+        box-shadow: 0 0 30px rgba(0, 150, 255, 0.5);
+    }
+</style>
